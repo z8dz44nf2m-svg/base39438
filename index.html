@@ -1,0 +1,1838 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>39438進数変換器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: [
+                '"Inter"',
+                '"Hiragino Kaku Gothic ProN"',
+                '"Hiragino Sans"',
+                '"Yu Gothic UI"',
+                '"Noto Sans JP"',
+                "system-ui",
+                "sans-serif",
+              ],
+              mono: [
+                'ui-monospace',
+                '"SF Mono"',
+                "Menlo",
+                "Consolas",
+                "monospace",
+              ],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      :root {
+        --bg: #f1f5f9;
+        --surface: #ffffff;
+        --surface-2: #f8fafc;
+        --surface-3: #e2e8f0;
+        --ink: #0f172a;
+        --ink-2: #475569;
+        --line: #cbd5e1;
+        --accent: #e11d48;
+        --accent-soft: #ffe4e6;
+        --indigo: #4f46e5;
+        --indigo-soft: #eef2ff;
+        --ok: #059669;
+        --ok-soft: #d1fae5;
+
+        /* 22 Group Accent Colors */
+        --g0: #475569;
+        --g1: #2563eb;
+        --g2: #7c3aed;
+        --g3: #e11d48;
+        --g4: #0891b2;
+        --g5: #d97706;
+        --g6: #db2777;
+        --g7: #16a34a;
+        --g8: #a16207;
+        --g9: #ea580c;
+        --g10: #dc2626;
+        --g11: #6d28d9;
+        --g12: #ca8a04;
+        --g13: #0d9488;
+        --g14: #9333ea;
+        --g15: #0284c7;
+        --g16: #c2410c;
+        --g17: #15803d;
+        --g18: #a21caf;
+        --g19: #b91c1c;
+        --g20: #0e7490;
+        --g21: #4d7c0f;
+      }
+
+      html.dark {
+        --bg: #0b0f19;
+        --surface: #131926;
+        --surface-2: #1b2234;
+        --surface-3: #273047;
+        --ink: #f1f5f9;
+        --ink-2: #94a3b8;
+        --line: #2e3852;
+        --accent: #fb7185;
+        --accent-soft: #3f1520;
+        --indigo: #818cf8;
+        --indigo-soft: #1e2342;
+        --ok: #34d399;
+        --ok-soft: #0d3326;
+
+        --g0: #94a3b8;
+        --g1: #60a5fa;
+        --g2: #a78bfa;
+        --g3: #fb7185;
+        --g4: #22d3ee;
+        --g5: #fbbf24;
+        --g6: #f472b6;
+        --g7: #4ade80;
+        --g8: #eab308;
+        --g9: #fb923c;
+        --g10: #f87171;
+        --g11: #c084fc;
+        --g12: #facc15;
+        --g13: #2dd4bf;
+        --g14: #e879f9;
+        --g15: #38bdf8;
+        --g16: #fdba74;
+        --g17: #86efac;
+        --g18: #f0abfc;
+        --g19: #fca5a5;
+        --g20: #67e8f9;
+        --g21: #bef264;
+      }
+
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      body {
+        margin: 0;
+        background-color: var(--bg);
+        color: var(--ink);
+        padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+        transition: background-color 0.2s ease, color 0.2s ease;
+      }
+
+      /* Custom Scrollbar for chip rail */
+      .chip-scroll::-webkit-scrollbar {
+        height: 6px;
+      }
+      .chip-scroll::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .chip-scroll::-webkit-scrollbar-thumb {
+        background: var(--line);
+        border-radius: 9999px;
+      }
+
+      .chip-card {
+        border: 1.5px solid var(--gc);
+        background: color-mix(in srgb, var(--gc) 10%, var(--surface));
+      }
+      .chip-card:hover {
+        background: color-mix(in srgb, var(--gc) 18%, var(--surface));
+      }
+
+      .picker-cell {
+        border: 1px solid var(--line);
+        background: var(--surface-2);
+        transition: transform 0.08s ease, border-color 0.12s ease, background-color 0.12s ease;
+      }
+      .picker-cell:hover {
+        border-color: var(--gc);
+        background: color-mix(in srgb, var(--gc) 14%, var(--surface));
+      }
+      .picker-cell:active {
+        transform: scale(0.95);
+      }
+
+      .group-pill {
+        border: 1.5px solid var(--gc);
+        color: var(--gc);
+        background: color-mix(in srgb, var(--gc) 8%, var(--surface));
+      }
+      .group-pill.active {
+        background: var(--gc);
+        color: #ffffff;
+      }
+      html.dark .group-pill.active {
+        color: #0b0f19;
+      }
+
+      .toast-enter {
+        opacity: 1 !important;
+        transform: translate(-50%, 0) !important;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+        }
+      }
+    </style>
+    <script>
+      // Initialize theme before paint to prevent flash
+      (function () {
+        try {
+          var saved = localStorage.getItem("base39438-theme");
+          var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+          if (saved === "dark" || (!saved && prefersDark)) {
+            document.documentElement.classList.add("dark");
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="font-sans antialiased selection:bg-indigo-500 selection:text-white">
+    <!-- Sticky Top Header -->
+    <header
+      class="sticky top-0 z-30 border-b backdrop-blur-md"
+      style="background: color-mix(in srgb, var(--surface) 88%, transparent); border-color: var(--line); padding-top: env(safe-area-inset-top, 0px);"
+    >
+      <div class="max-w-4xl mx-auto px-3 sm:px-5 h-14 sm:h-16 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div
+            class="w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-base shrink-0 shadow-sm"
+            style="background: var(--accent); color: #fff;"
+            aria-hidden="true"
+          >
+            ￦
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight truncate leading-tight">
+              10進数 <span style="color: var(--accent);">⇄</span> 39438進数
+            </h1>
+            <p class="text-[11px] sm:text-xs truncate" style="color: var(--ink-2);">
+              全39,438記号（0〜￦＝39437）・桁数無制限
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <!-- Quick Info / Rules button -->
+          <button
+            type="button"
+            id="open-rules-btn"
+            class="min-h-[44px] px-3 rounded-xl border text-xs sm:text-sm font-bold flex items-center gap-1.5 transition hover:opacity-85 active:scale-95"
+            style="background: var(--surface-2); border-color: var(--line);"
+            aria-label="仕様・ルールと範囲一覧を表示"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10" />
+              <path stroke-linecap="round" d="M12 16v-4M12 8h.01" />
+            </svg>
+            <span>仕様・範囲</span>
+          </button>
+
+          <!-- Light / Dark Theme Toggle -->
+          <button
+            type="button"
+            id="theme-toggle"
+            class="min-w-[44px] min-h-[44px] rounded-xl border flex items-center justify-center transition hover:opacity-85 active:scale-95"
+            style="background: var(--surface-2); border-color: var(--line);"
+            aria-label="ライトモードとダークモードを切り替え"
+            title="テーマ切替"
+          >
+            <svg id="icon-sun" class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="4" />
+              <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+            </svg>
+            <svg id="icon-moon" class="w-5 h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Primary Navigation Tabs -->
+      <nav
+        class="max-w-4xl mx-auto px-3 sm:px-5 pb-2.5 flex gap-1.5"
+        role="tablist"
+        aria-label="表示切り替えタブ"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected="true"
+          data-tab="converter"
+          class="tab-btn flex-1 min-h-[44px] rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+          </svg>
+          <span>変換器</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-tab="picker"
+          class="tab-btn flex-1 min-h-[44px] rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+          <span>記号一覧・ピッカー</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-tab="examples"
+          class="tab-btn flex-1 min-h-[44px] rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          <span>変換例・仕様</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-4xl mx-auto px-3 sm:px-5 pt-4 sm:pt-6">
+      <!-- ==================== TAB 1: CONVERTER ==================== -->
+      <section id="panel-converter" role="tabpanel" class="space-y-4">
+        <!-- Collapsible Quick Range Overview Accordion -->
+        <details
+          class="rounded-2xl border overflow-hidden"
+          style="background: var(--surface); border-color: var(--line);"
+        >
+          <summary
+            class="min-h-[44px] px-4 py-2.5 flex items-center justify-between gap-2 cursor-pointer select-none text-xs sm:text-sm font-bold list-none"
+          >
+            <span class="flex items-center gap-2">
+              <span
+                class="px-2 py-0.5 rounded-full text-[11px] font-extrabold"
+                style="background: var(--indigo-soft); color: var(--indigo);"
+              >
+                全22グループ
+              </span>
+              <span>39,438記号の構成・範囲一覧を開く</span>
+            </span>
+            <svg class="w-4 h-4 shrink-0 transition-transform" style="color: var(--ink-2);" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </summary>
+          <div class="px-4 pb-4 pt-1 border-t space-y-3" style="border-color: var(--line);">
+            <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--ink-2);">
+              数字・英字・ひらがな・カタカナ・キリル文字・ギリシャ文字・ハングル・CJK統合漢字・拡張A・記号37個・小書きかな・っ・ッに、半角記号・半角カタカナ・半角ハングル・全角英数記号など235記号を足した39,438記号をそのまま桁に使う進数です。1桁で0〜39437まで表せます。
+            </p>
+            <div id="range-badges" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </details>
+
+        <!-- Dual Conversion Cards -->
+        <div id="converter-stack" class="flex flex-col gap-3">
+          <!-- Card A: Decimal (Base 10) -->
+          <div
+            id="card-dec"
+            class="rounded-2xl border p-3.5 sm:p-5 shadow-sm transition-all"
+            style="background: var(--surface); border-color: var(--line);"
+          >
+            <div class="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
+              <div class="flex items-baseline gap-2">
+                <label for="dec" class="text-base sm:text-lg font-extrabold">10進数</label>
+                <span class="text-xs font-medium" style="color: var(--ink-2);">ふつうの整数</span>
+                <span
+                  id="dec-count"
+                  class="text-xs font-bold px-2 py-0.5 rounded-full tabular-nums hidden"
+                  style="background: var(--surface-2); color: var(--ink-2);"
+                ></span>
+              </div>
+
+              <!-- Touch-friendly Action Toolbar (>=44px height) -->
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button
+                  type="button"
+                  id="dec-sign"
+                  class="min-w-[44px] min-h-[44px] px-3 rounded-xl border text-sm font-extrabold flex items-center justify-center transition active:scale-95"
+                  style="background: var(--surface-2); border-color: var(--line);"
+                  aria-label="10進数の符号を反転"
+                  title="符号反転 (±)"
+                >
+                  ±
+                </button>
+                <button
+                  type="button"
+                  data-paste="dec"
+                  class="min-h-[44px] px-3 rounded-xl border text-xs sm:text-sm font-bold flex items-center gap-1 transition active:scale-95"
+                  style="background: var(--surface-2); border-color: var(--line);"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                  </svg>
+                  <span>貼り付け</span>
+                </button>
+                <button
+                  type="button"
+                  data-copy="dec"
+                  class="min-h-[44px] px-3 rounded-xl border text-xs sm:text-sm font-bold flex items-center gap-1 transition active:scale-95"
+                  style="background: var(--surface-2); border-color: var(--line);"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <rect x="9" y="9" width="13" height="13" rx="2" />
+                    <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+                  </svg>
+                  <span>コピー</span>
+                </button>
+                <button
+                  type="button"
+                  data-clear="dec"
+                  class="min-w-[44px] min-h-[44px] px-3 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center transition active:scale-95"
+                  style="background: var(--surface-2); border-color: var(--line); color: var(--ink-2);"
+                  aria-label="入力をクリア"
+                  title="クリア"
+                >
+                  クリア
+                </button>
+              </div>
+            </div>
+
+            <textarea
+              id="dec"
+              rows="2"
+              inputmode="text"
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="例: 2026 や -2026"
+              aria-describedby="error stats"
+              class="w-full rounded-xl border-2 px-3.5 py-3 text-xl sm:text-2xl font-mono tabular-nums leading-snug resize-y min-h-[64px] focus:outline-none transition-colors"
+              style="background: var(--surface-2); border-color: var(--line);"
+            ></textarea>
+          </div>
+
+          <!-- Center Swap / Direction Bar -->
+          <div class="flex items-center justify-center gap-3 my-0.5">
+            <div class="h-px flex-1 border-t border-dashed" style="border-color: var(--line);"></div>
+            <button
+              type="button"
+              id="swap-direction"
+              class="min-h-[44px] px-4 rounded-full shadow-sm border flex items-center gap-2 text-xs sm:text-sm font-extrabold transition active:scale-95"
+              style="background: var(--accent); color: #ffffff; border-color: transparent;"
+              aria-label="上下の入力カードの配置とフォーカスを入れ替える"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+              </svg>
+              <span id="swap-label">10進数 ⇄ 39438進数</span>
+            </button>
+            <div class="h-px flex-1 border-t border-dashed" style="border-color: var(--line);"></div>
+          </div>
+
+          <!-- Card B: Base 39438 -->
+          <div
+            id="card-big"
+            class="rounded-2xl border p-3.5 sm:p-5 shadow-sm transition-all"
+            style="background: var(--surface); border-color: var(--line);"
+          >
+            <div class="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
+              <div class="flex items-baseline gap-2 flex-wrap">
+                <label for="big" class="text-base sm:text-lg font-extrabold">39438進数</label>
+                <span class="text-xs font-medium" style="color: var(--ink-2);">拗音は2文字で1桁・負数は先頭に −</span>
+                <span
+                  id="big-count"
+                  class="text-xs font-bold px-2 py-0.5 rounded-full tabular-nums hidden"
+                  style="background: var(--surface-2); color: var(--ink-2);"
+                ></span>
+              </div>
+
+              <!-- Touch-friendly Action Toolbar (>=44px height) -->
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button
+                  type="button"
+                  id="big-sign"
+                  class="min-w-[44px] min-h-[44px] px-3 rounded-xl border text-sm font-extrabold flex items-center justify-center transition active:scale-95"
+                  style="background: var(--surface-2); border-color: var(--line);"
+                  aria-label="39438進数の符号を反転（−を付け外し）"
+                  title="符号反転 (±)"
+                >
+                  ±
+                </button>
+                <button
+                  type="button"
+                  id="big-back"
+                  class="min-h-[44px] px-3 rounded-xl border text-xs sm:text-sm font-bold flex items-center gap-1 transition active:scale-95"
+                  style="background: var(--surface-2); border-color: var(--line);"
+                  aria-label="39438進数の末尾の1桁を消す（拗音対応）"
+                >
+                  <span>⌫ 1桁消す</span>
+                </button>
+                <button
+                  type="button"
+                  data-paste="big"
+                  class="min-h-[44px] px-3 rounded-xl border text-xs sm:text-sm font-bold flex items-center gap-1 transition active:scale-95"
+                  style="background: var(--surface-2); border-color: var(--line);"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                  </svg>
+                  <span>貼り付け</span>
+                </button>
+                <button
+                  type="button"
+                  data-copy="big"
+                  class="min-h-[44px] px-3 rounded-xl border text-xs sm:text-sm font-bold flex items-center gap-1 transition active:scale-95"
+                  style="background: var(--surface-2); border-color: var(--line);"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <rect x="9" y="9" width="13" height="13" rx="2" />
+                    <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+                  </svg>
+                  <span>コピー</span>
+                </button>
+                <button
+                  type="button"
+                  data-clear="big"
+                  class="min-w-[44px] min-h-[44px] px-3 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center transition active:scale-95"
+                  style="background: var(--surface-2); border-color: var(--line); color: var(--ink-2);"
+                  aria-label="入力をクリア"
+                  title="クリア"
+                >
+                  クリア
+                </button>
+              </div>
+            </div>
+
+            <textarea
+              id="big"
+              rows="2"
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="例: 걻鐧 や −뉤"
+              aria-describedby="error stats"
+              class="w-full rounded-xl border-2 px-3.5 py-3 text-xl sm:text-2xl leading-snug break-all resize-y min-h-[64px] focus:outline-none transition-colors"
+              style="background: var(--surface-2); border-color: var(--line);"
+            ></textarea>
+
+            <!-- Quick Open Picker Button inside Card B -->
+            <div class="mt-2.5 flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-xs" style="color: var(--ink-2);">
+                直接入力しにくい記号はピッカーからタップ入力できます
+              </span>
+              <button
+                type="button"
+                id="jump-to-picker"
+                class="min-h-[44px] px-3.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition active:scale-95"
+                style="background: var(--indigo-soft); color: var(--indigo);"
+              >
+                <span>＋ 記号ピッカーを開く</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Error Alert -->
+        <div
+          id="error"
+          role="alert"
+          class="hidden rounded-2xl px-4 py-3 text-sm font-bold border"
+          style="background: var(--accent-soft); color: var(--accent); border-color: var(--accent);"
+        ></div>
+
+        <!-- Conversion Stats & Digit Breakdown Card -->
+        <div
+          id="result-panel"
+          class="rounded-2xl border p-4 sm:p-5 shadow-sm space-y-4"
+          style="background: var(--surface); border-color: var(--line);"
+        >
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <p id="stats" aria-live="polite" class="text-xs sm:text-sm" style="color: var(--ink-2);"></p>
+            <div id="breakdown-view-toggle" class="hidden flex items-center gap-1 rounded-xl p-1 border" style="background: var(--surface-2); border-color: var(--line);">
+              <button
+                type="button"
+                id="view-wrap"
+                class="min-h-[36px] px-2.5 rounded-lg text-xs font-bold transition"
+              >
+                折り返し
+              </button>
+              <button
+                type="button"
+                id="view-scroll"
+                class="min-h-[36px] px-2.5 rounded-lg text-xs font-bold transition"
+              >
+                横スクロール
+              </button>
+            </div>
+          </div>
+
+          <div id="breakdown" class="hidden space-y-3 pt-3 border-t" style="border-color: var(--line);">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h2 class="text-xs sm:text-sm font-extrabold" style="color: var(--ink-2);">
+                桁ごとの内訳（チップをタップで詳細・Unicode表示）
+              </h2>
+            </div>
+
+            <!-- Digit Chips Container -->
+            <div id="chips" class="flex flex-wrap gap-2"></div>
+
+            <!-- Selected Chip Detail Banner -->
+            <div
+              id="chip-detail"
+              class="hidden rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold flex items-center justify-between gap-2 flex-wrap border"
+              style="background: var(--surface-2); border-color: var(--line);"
+            ></div>
+
+            <!-- Polynomial Expansion Formula -->
+            <div
+              id="formula-box"
+              class="hidden rounded-xl px-3.5 py-2.5 text-sm sm:text-base font-mono tabular-nums break-all"
+              style="background: var(--surface-2);"
+            >
+              <p id="formula"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: SYMBOL PICKER & BROWSER ==================== -->
+      <section id="panel-picker" role="tabpanel" class="hidden space-y-4">
+        <div
+          class="rounded-2xl border p-4 sm:p-5 shadow-sm space-y-4"
+          style="background: var(--surface); border-color: var(--line);"
+        >
+          <div class="flex items-start justify-between gap-3 flex-wrap">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold">全39,438記号ブラウザ＆入力ピッカー</h2>
+              <p class="text-xs sm:text-sm mt-0.5" style="color: var(--ink-2);">
+                記号をタップすると39438進数の末尾に即追加されます。記号・数値（0〜39437）・Unicode（例: U+4E00）で検索できます。
+              </p>
+            </div>
+            <div
+              class="px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-2 max-w-full"
+              style="background: var(--surface-2); border-color: var(--line);"
+            >
+              <span style="color: var(--ink-2);">現在の入力:</span>
+              <span id="picker-preview" class="font-extrabold truncate max-w-[160px] sm:max-w-[240px]">（空）</span>
+            </div>
+          </div>
+
+          <!-- Search & Group Dropdown Row -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <div class="sm:col-span-6 relative">
+              <input
+                type="search"
+                id="filter"
+                placeholder="検索: 記号(￦), 値(39437), Unicode(U+4E00)..."
+                aria-label="桁記号を絞り込み"
+                class="w-full min-h-[44px] rounded-xl border px-3.5 pr-10 text-sm focus:outline-none"
+                style="background: var(--surface-2); border-color: var(--line);"
+              />
+              <button
+                type="button"
+                id="filter-clear"
+                class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] rounded-lg text-xs font-bold flex items-center justify-center"
+                style="color: var(--ink-2);"
+                aria-label="検索をクリア"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div class="sm:col-span-6">
+              <select
+                id="group-select"
+                aria-label="記号グループを選択"
+                class="w-full min-h-[44px] rounded-xl border px-3 text-sm font-bold focus:outline-none cursor-pointer"
+                style="background: var(--surface-2); border-color: var(--line);"
+              ></select>
+            </div>
+          </div>
+
+          <!-- Horizontal Scrollable Group Pills -->
+          <div
+            id="group-pills"
+            class="flex gap-1.5 overflow-x-auto pb-1.5 chip-scroll"
+            role="tablist"
+            aria-label="記号グループクイック切替"
+          ></div>
+
+          <!-- Active Group / Search Status Bar -->
+          <div
+            class="rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 flex-wrap text-xs sm:text-sm"
+            style="background: var(--surface-2);"
+          >
+            <div id="picker-status" class="font-bold"></div>
+            <div id="pagination-controls" class="flex items-center gap-1.5"></div>
+          </div>
+
+          <!-- Lightweight Paginated Grid (Max 120 cells in DOM at any time) -->
+          <div
+            id="picker-grid"
+            class="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-1.5 sm:gap-2"
+          ></div>
+
+          <p id="no-match" class="hidden text-center py-8 text-sm font-bold" style="color: var(--ink-2);">
+            一致する記号が見つかりませんでした。
+          </p>
+
+          <!-- Bottom Pagination Bar -->
+          <div id="pagination-bottom" class="flex items-center justify-center gap-2 pt-1"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: EXAMPLES & SPECIFICATIONS ==================== -->
+      <section id="panel-examples" role="tabpanel" class="hidden space-y-4">
+        <!-- Presets Card -->
+        <div
+          class="rounded-2xl border p-4 sm:p-5 shadow-sm space-y-3"
+          style="background: var(--surface); border-color: var(--line);"
+        >
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold">代表的な変換例</h2>
+            <p class="text-xs sm:text-sm mt-0.5" style="color: var(--ink-2);">
+              カードをタップすると変換器にセットされ、内訳を確認できます。
+            </p>
+          </div>
+          <div id="example-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2"></div>
+        </div>
+
+        <!-- Detailed Rules & Spec Card -->
+        <div
+          class="rounded-2xl border p-4 sm:p-5 shadow-sm space-y-4"
+          style="background: var(--surface); border-color: var(--line);"
+        >
+          <h2 class="text-base sm:text-lg font-extrabold">39438進数の仕様・詳細ルール</h2>
+          <ul id="rules-list" class="space-y-2.5 text-xs sm:text-sm leading-relaxed list-disc pl-5" style="color: var(--ink-2);">
+            <li>
+              <strong style="color: var(--ink);">並び順がそのまま値です：</strong>
+              0〜9＝0〜9、a〜z＝10〜35、A〜Z＝36〜61、あ〜ぴょ＝62〜168、ア〜ピョ＝169〜275、а〜я＝276〜308、А〜Я＝309〜341、Α〜Ω＝342〜365、α〜ω＝366〜389、가〜힣＝390〜11561、一〜鿿＝11562〜32553、㐀〜䶿＝32554〜39145、記号37個＝39146〜39182、小書きひらがなぁ〜ゎ＝39183〜39191、小書きカタカナとっ・ッ（ァィゥェォャュョヮっッ）＝39192〜39202、半角記号12個（! " &amp; ' ; ? @ _ ` { } ~）＝39203〜39214、半角カタカナ｡〜ﾟ＝39215〜39277、半角ハングル＝39278〜39329、半角記号類￨〜￮＝39330〜39336、全角英数記号！〜～＝39337〜39428（＊・＋は記号37個の中に既にあるため除く）、全角括弧｟｠＝39429〜39430、全角記号￠〜￦＝39431〜39437。
+            </li>
+            <li>
+              <strong style="color: var(--ink);">ハングル・漢字の範囲：</strong>
+              ハングルは가（U+AC00）から힣（U+D7A3）まで11,172音節、漢字はCJK統合漢字の一（U+4E00）から鿿（U+9FFF）まで20,992字と、拡張Aの㐀（U+3400）から䶿（U+4DBF）まで6,592字で、いずれもUnicodeの順です。拡張B以降や互換漢字は含まれません。
+            </li>
+            <li>
+              <strong style="color: var(--ink);">記号37個の順序と全角/半角の区別：</strong>
+              最後の記号37個は「」()[]:〜….,-/☆♪→¥$€°%#○＊・＋*+&lt;=&gt;〒々〆^\| の順です（「＝39146、-＝39157、|＝39182）。全角の＊（39169）・＋（39171）と半角の*（39172）・+（39173）は見た目が似ていますが別の記号です。
+            </li>
+            <li>
+              <strong style="color: var(--ink);">半角・全角の厳密区別：</strong>
+              半角カタカナ「ｱ」＝39231は「ア」＝169とは別で、全角の「０」＝39350・「Ａ」＝39367・「ａ」＝39399も半角の「0」「A」「a」とは別の値です。半角ハングルは割り当てのある52文字だけ（U+FFA0〜U+FFBE、U+FFC2〜U+FFC7、U+FFCA〜U+FFCF、U+FFD2〜U+FFD7、U+FFDA〜U+FFDC）で、半角スペースと全角スペースは記号に含まれません。
+            </li>
+            <li>
+              <strong style="color: var(--ink);">類似文字の区別：</strong>
+              キリル文字の「а」「е」「о」「р」「с」「у」「х」や「А」「В」「Е」、ギリシャ文字の「Α」「Β」「Ε」「Θ」や「α」「ο」などは英字や互いに見た目が似ていますが、別の記号として扱います（英字A＝36、キリル文字А＝309、ギリシャ文字Α＝342）。
+            </li>
+            <li>
+              <strong style="color: var(--ink);">拗音（2文字1桁）の最長一致：</strong>
+              「きゃ」「ピョ」のような拗音は2文字で1桁です。小書きひらがな「ぁぃぅぇぉゃゅょゎ」（39183〜39191）と小書きカタカナ・っ・ッ「ァィゥェォャュョヮっッ」（39192〜39202）は単独でも1桁として使えますが、「きゃ」「キャ」のように拗音になる並びは拗音の桁（きゃ＝133、キャ＝240）として優先して読みます。拗音にならない位置のゃゅょャュョは単独の桁として読まれます。
+            </li>
+            <li>
+              <strong style="color: var(--ink);">負の数のマイナス記号（U+2212）：</strong>
+              39438進数では半角ハイフン「-」自体が値39157、全角ハイフン「－」が値39347の桁記号なので、負の数は先頭に「−」（U+2212）を付けます（例: −뉤＝-2026）。±ボタンでも付け外しできます。10進数欄は今まで通り半角の「-」と数字で入力します。
+            </li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <!-- Rules & Range Modal (accessible from header button at any time) -->
+    <div
+      id="rules-modal"
+      class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-title"
+    >
+      <div
+        class="w-full sm:max-w-2xl max-h-[86vh] rounded-t-3xl sm:rounded-2xl border shadow-2xl flex flex-col overflow-hidden"
+        style="background: var(--surface); border-color: var(--line); padding-bottom: env(safe-area-inset-bottom, 0px);"
+      >
+        <div class="px-4 sm:px-5 py-3.5 border-b flex items-center justify-between gap-2" style="border-color: var(--line);">
+          <h2 id="modal-title" class="text-base sm:text-lg font-extrabold">39438進数の仕様・全22グループ</h2>
+          <button
+            type="button"
+            id="close-rules-btn"
+            class="min-w-[44px] min-h-[44px] rounded-xl border text-sm font-extrabold flex items-center justify-center"
+            style="background: var(--surface-2); border-color: var(--line);"
+            aria-label="閉じる"
+          >
+            ✕
+          </button>
+        </div>
+        <div id="modal-body" class="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs sm:text-sm"></div>
+      </div>
+    </div>
+
+    <!-- Safe-area Toast Notification -->
+    <div
+      id="toast"
+      role="status"
+      aria-live="polite"
+      class="fixed left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none z-50 px-4 py-2.5 rounded-full shadow-lg text-xs sm:text-sm font-bold max-w-[calc(100vw-32px)] text-center transition-all duration-200"
+      style="bottom: calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg);"
+    ></div>
+
+    <script>
+      "use strict";
+
+      /* =====================================================================
+         1. DIGIT DEFINITIONS (EXACT 39,438 SYMBOLS, VALUES 0..39437)
+         ===================================================================== */
+      var HIRAGANA = (
+        "あ い う え お か き く け こ さ し す せ そ た ち つ て と " +
+        "な に ぬ ね の は ひ ふ へ ほ ま み む め も や ゆ よ ら り る れ ろ わ を ん " +
+        "が ぎ ぐ げ ご ざ じ ず ぜ ぞ だ ぢ づ で ど ば び ぶ べ ぼ ぱ ぴ ぷ ぺ ぽ " +
+        "きゃ きゅ きょ しゃ しゅ しょ ちゃ ちゅ ちょ にゃ にゅ にょ ひゃ ひゅ ひょ " +
+        "みゃ みゅ みょ りゃ りゅ りょ ぎゃ ぎゅ ぎょ じゃ じゅ じょ ぢゃ ぢゅ ぢょ " +
+        "びゃ びゅ びょ ぴゃ ぴゅ ぴょ"
+      ).split(" ");
+
+      var KATAKANA = (
+        "ア イ ウ エ オ カ キ ク ケ コ サ シ ス セ ソ タ チ ツ テ ト " +
+        "ナ ニ ヌ ネ ノ ハ ヒ フ ヘ ホ マ ミ ム メ モ ヤ ユ ヨ ラ リ ル レ ロ ワ ヲ ン " +
+        "ガ ギ グ ゲ ゴ ザ ジ ズ ゼ ゾ ダ ヂ ヅ デ ド バ ビ ブ ベ ボ パ ピ プ ペ ポ " +
+        "キャ キュ キョ シャ シュ ショ チャ チュ チョ ニャ ニュ ニョ ヒャ ヒュ ヒョ " +
+        "ミャ ミュ ミョ リャ リュ リョ ギャ ギュ ギョ ジャ ジュ ジョ ヂャ ヂュ ヂョ " +
+        "ビャ ビュ ビョ ピャ ピュ ピョ"
+      ).split(" ");
+
+      var CYRILLIC_LOWER = "а б в г д е ё ж з и й к л м н о п р с т у ф х ц ч ш щ ъ ы ь э ю я".split(" ");
+      var CYRILLIC_UPPER = "А Б В Г Д Е Ё Ж З И Й К Л М Н О П Р С Т У Ф Х Ц Ч Ш Щ Ъ Ы Ь Э Ю Я".split(" ");
+      var GREEK_UPPER = "Α Β Γ Δ Ε Ζ Η Θ Ι Κ Λ Μ Ν Ξ Ο Π Ρ Σ Τ Υ Φ Χ Ψ Ω".split(" ");
+      var GREEK_LOWER = "α β γ δ ε ζ η θ ι κ λ μ ν ξ ο π ρ σ τ υ φ χ ψ ω".split(" ");
+
+      /* Hangul syllables 가 (U+AC00) through 힣 (U+D7A3), 11,172 chars */
+      var HANGUL = [];
+      for (var hi = 0; hi < 11172; hi++) HANGUL.push(String.fromCodePoint(0xAC00 + hi));
+
+      /* CJK Unified Ideographs 一 (U+4E00) through 鿿 (U+9FFF), 20,992 chars */
+      var CJK = [];
+      for (var ci = 0; ci < 20992; ci++) CJK.push(String.fromCodePoint(0x4E00 + ci));
+
+      /* CJK Extension A 㐀 (U+3400) through 䶿 (U+4DBF), 6,592 chars */
+      var CJK_EXT_A = [];
+      for (var ei = 0; ei < 6592; ei++) CJK_EXT_A.push(String.fromCodePoint(0x3400 + ei));
+
+      /* 37 Symbols (39146..39182) */
+      var SYMBOLS = [
+        0x300C, 0x300D, 0x0028, 0x0029, 0x005B, 0x005D, 0x003A, 0x301C, 0x2026,
+        0x002E, 0x002C, 0x002D, 0x002F, 0x2606, 0x266A, 0x2192, 0x00A5, 0x0024, 0x20AC,
+        0x00B0, 0x0025, 0x0023, 0x25CB, 0xFF0A, 0x30FB, 0xFF0B, 0x002A, 0x002B, 0x003C,
+        0x003D, 0x003E, 0x3012, 0x3005, 0x3006, 0x005E, 0x005C, 0x007C
+      ].map(function (cp) { return String.fromCodePoint(cp); });
+
+      /* Small Hiragana (39183..39191) */
+      var SMALL_HIRAGANA = [
+        0x3041, 0x3043, 0x3045, 0x3047, 0x3049, 0x3083, 0x3085, 0x3087, 0x308E
+      ].map(function (cp) { return String.fromCodePoint(cp); });
+
+      /* Small Katakana + っ/ッ (39192..39202) */
+      var SMALL_KATAKANA = [
+        0x30A1, 0x30A3, 0x30A5, 0x30A7, 0x30A9, 0x30E3, 0x30E5, 0x30E7, 0x30EE, 0x3063, 0x30C3
+      ].map(function (cp) { return String.fromCodePoint(cp); });
+
+      function codePoints(list) {
+        return list.map(function (cp) { return String.fromCodePoint(cp); });
+      }
+      function codePointRange(first, last) {
+        var out = [];
+        for (var cp = first; cp <= last; cp++) out.push(String.fromCodePoint(cp));
+        return out;
+      }
+
+      /* Halfwidth Punctuation 12 chars (39203..39214) */
+      var HALFWIDTH_PUNCT = codePoints([
+        0x0021, 0x0022, 0x0026, 0x0027, 0x003B, 0x003F,
+        0x0040, 0x005F, 0x0060, 0x007B, 0x007D, 0x007E
+      ]);
+
+      /* Halfwidth Katakana ｡-ﾟ (39215..39277) */
+      var HALFWIDTH_KATAKANA = codePointRange(0xFF61, 0xFF9F);
+
+      /* Halfwidth Hangul 52 chars (39278..39329) */
+      var HALFWIDTH_HANGUL = codePointRange(0xFFA0, 0xFFBE)
+        .concat(codePointRange(0xFFC2, 0xFFC7))
+        .concat(codePointRange(0xFFCA, 0xFFCF))
+        .concat(codePointRange(0xFFD2, 0xFFD7))
+        .concat(codePointRange(0xFFDA, 0xFFDC));
+
+      /* Halfwidth Forms ￨-￮ (39330..39336) */
+      var HALFWIDTH_FORMS = codePointRange(0xFFE8, 0xFFEE);
+
+      /* Fullwidth ASCII ！-～ excluding ＊(0xFF0A) & ＋(0xFF0B) (39337..39428) */
+      var FULLWIDTH_ASCII = [];
+      for (var fcp = 0xFF01; fcp <= 0xFF5E; fcp++) {
+        if (fcp === 0xFF0A || fcp === 0xFF0B) continue;
+        FULLWIDTH_ASCII.push(String.fromCodePoint(fcp));
+      }
+
+      /* Fullwidth Brackets ｟｠ (39429..39430) */
+      var FULLWIDTH_BRACKETS = codePointRange(0xFF5F, 0xFF60);
+
+      /* Fullwidth Signs ￠-￦ (39431..39437) */
+      var FULLWIDTH_SIGNS = codePointRange(0xFFE0, 0xFFE6);
+
+      var GROUPS = [
+        { name: "数字 0〜9", badge: "0〜9", symbols: "0123456789".split("") },
+        { name: "英小文字 a〜z", badge: "a〜z", symbols: "abcdefghijklmnopqrstuvwxyz".split("") },
+        { name: "英大文字 A〜Z", badge: "A〜Z", symbols: "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("") },
+        { name: "ひらがな あ〜ぴょ", badge: "あ〜ぴょ", symbols: HIRAGANA },
+        { name: "カタカナ ア〜ピョ", badge: "ア〜ピョ", symbols: KATAKANA },
+        { name: "キリル小文字 а〜я", badge: "а〜я", symbols: CYRILLIC_LOWER },
+        { name: "キリル大文字 А〜Я", badge: "А〜Я", symbols: CYRILLIC_UPPER },
+        { name: "ギリシャ大文字 Α〜Ω", badge: "Α〜Ω", symbols: GREEK_UPPER },
+        { name: "ギリシャ小文字 α〜ω", badge: "α〜ω", symbols: GREEK_LOWER },
+        { name: "ハングル 가〜힣", badge: "가〜힣", symbols: HANGUL },
+        { name: "CJK統合漢字 一〜鿿", badge: "一〜鿿", symbols: CJK },
+        { name: "CJK拡張A 㐀〜䶿", badge: "㐀〜䶿", symbols: CJK_EXT_A },
+        { name: "記号 「〜|", badge: "「〜|", symbols: SYMBOLS },
+        { name: "小書きひらがな ぁ〜ゎ", badge: "ぁ〜ゎ", symbols: SMALL_HIRAGANA },
+        { name: "小書きカタカナ・っ・ッ ァ〜ッ", badge: "ァ〜ッ", symbols: SMALL_KATAKANA },
+        { name: "半角記号 ! \" & ' ; ? @ _ ` { } ~", badge: "!〜~", symbols: HALFWIDTH_PUNCT },
+        { name: "半角カタカナ ｡〜ﾟ", badge: "｡〜ﾟ", symbols: HALFWIDTH_KATAKANA },
+        { name: "半角ハングル ﾠ〜ￜ", badge: "ﾠ〜ￜ", symbols: HALFWIDTH_HANGUL },
+        { name: "半角記号類 ￨〜￮", badge: "￨〜￮", symbols: HALFWIDTH_FORMS },
+        { name: "全角英数記号 ！〜～（＊・＋除く）", badge: "！〜～", symbols: FULLWIDTH_ASCII },
+        { name: "全角括弧 ｟｠", badge: "｟｠", symbols: FULLWIDTH_BRACKETS },
+        { name: "全角記号 ￠〜￦", badge: "￠〜￦", symbols: FULLWIDTH_SIGNS }
+      ];
+
+      var DIGITS = [];
+      var GROUP_OF = [];
+      GROUPS.forEach(function (g, gi) {
+        g.start = DIGITS.length;
+        g.symbols.forEach(function (s) {
+          DIGITS.push(s);
+          GROUP_OF.push(gi);
+        });
+        g.end = DIGITS.length - 1;
+      });
+
+      var BASE = 39438n;
+      var VALUE = new Map(DIGITS.map(function (s, i) { return [s, i]; }));
+
+      /* =====================================================================
+         2. CONVERSION & PARSING LOGIC (STRICTLY PRESERVED)
+         ===================================================================== */
+      function toBigBase(n) {
+        if (n === 0n) return "0";
+        var neg = n < 0n;
+        var x = neg ? -n : n;
+        var out = [];
+        while (x > 0n) {
+          out.push(DIGITS[Number(x % BASE)]);
+          x = x / BASE;
+        }
+        return (neg ? "\u2212" : "") + out.reverse().join("");
+      }
+
+      function normalizeDecimal(s) {
+        return s.replace(/[\u2212\u2013\u2014]/g, "-");
+      }
+
+      function normalizeBig(s) {
+        return s.replace(/[\u2013\u2014]/g, "\u2212");
+      }
+
+      function parseBigBase(raw) {
+        var s = normalizeBig(raw).replace(/[\s　]/g, "");
+        if (s === "") return { empty: true };
+        var negative = false;
+        if (s[0] === "\u2212") {
+          negative = true;
+          s = s.slice(1);
+        }
+        if (s === "") {
+          return {
+            error: "マイナス記号（\u2212）の後に桁記号がありません。半角の「-」は値39157、全角の「－」は値39347の桁記号です。"
+          };
+        }
+        var tokens = [];
+        var i = 0;
+        while (i < s.length) {
+          var two = s.substr(i, 2);
+          if (two.length === 2 && VALUE.has(two)) {
+            tokens.push({ sym: two, value: VALUE.get(two) });
+            i += 2;
+          } else if (VALUE.has(s[i])) {
+            tokens.push({ sym: s[i], value: VALUE.get(s[i]) });
+            i += 1;
+          } else {
+            var bad = s[i];
+            var msg;
+            if (bad === "\u2212") {
+              msg = "マイナス記号（\u2212）は先頭にだけ付けられます。半角の「-」は値39157、全角の「－」は値39347の桁記号です。";
+            } else {
+              msg = "「" + bad + "」は39438進数の桁記号に含まれていません。";
+            }
+            return { error: msg + "（" + (tokens.length + 1) + "桁目）" };
+          }
+        }
+        return { negative: negative, tokens: tokens };
+      }
+
+      function tokensToBigInt(parsed) {
+        var n = 0n;
+        parsed.tokens.forEach(function (t) {
+          n = n * BASE + BigInt(t.value);
+        });
+        return parsed.negative ? -n : n;
+      }
+
+      function parseDecimal(raw) {
+        var s = normalizeDecimal(raw).replace(/[\s　,，]/g, "");
+        if (s === "") return { empty: true };
+        if (s === "-") return { error: "マイナス記号の後に数字がありません。" };
+        if (!/^-?\d+$/.test(s)) {
+          var m = s.match(/[^\d-]/);
+          if (m) {
+            return {
+              error: "10進数には「" + m[0] + "」は使えません。数字と先頭のマイナス記号だけ入力してください。"
+            };
+          }
+          return { error: "マイナス記号は先頭にだけ付けられます。" };
+        }
+        return { value: BigInt(s) };
+      }
+
+      /* Helper: Format Unicode code point(s) of a digit symbol */
+      function formatCodePoints(sym) {
+        var cps = [];
+        for (var i = 0; i < sym.length; ) {
+          var cp = sym.codePointAt(i);
+          cps.push("U+" + cp.toString(16).toUpperCase().padStart(4, "0"));
+          i += cp > 0xffff ? 2 : 1;
+        }
+        return cps.join(" ");
+      }
+
+      /* =====================================================================
+         3. UI STATE & DOM REFERENCES
+         ===================================================================== */
+      var decEl = document.getElementById("dec");
+      var bigEl = document.getElementById("big");
+      var errorEl = document.getElementById("error");
+      var statsEl = document.getElementById("stats");
+      var decCountEl = document.getElementById("dec-count");
+      var bigCountEl = document.getElementById("big-count");
+      var breakdownEl = document.getElementById("breakdown");
+      var breakdownViewToggle = document.getElementById("breakdown-view-toggle");
+      var chipsEl = document.getElementById("chips");
+      var chipDetailEl = document.getElementById("chip-detail");
+      var formulaBoxEl = document.getElementById("formula-box");
+      var formulaEl = document.getElementById("formula");
+      var pickerPreviewEl = document.getElementById("picker-preview");
+      var toastEl = document.getElementById("toast");
+      var toastTimer = null;
+
+      function toast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("toast-enter");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toastEl.classList.remove("toast-enter");
+        }, 2000);
+      }
+
+      function escHtml(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function groupDigits(n) {
+        var s = (n < 0n ? -n : n).toString();
+        var out = "";
+        while (s.length > 3) {
+          out = "," + s.slice(-3) + out;
+          s = s.slice(0, -3);
+        }
+        return (n < 0n ? "-" : "") + s + out;
+      }
+
+      var SUPER = {
+        "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴",
+        "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹"
+      };
+      function sup(n) {
+        return String(n).split("").map(function (c) { return SUPER[c]; }).join("");
+      }
+
+      /* Theme Toggle */
+      document.getElementById("theme-toggle").addEventListener("click", function () {
+        var isDark = document.documentElement.classList.toggle("dark");
+        try {
+          localStorage.setItem("base39438-theme", isDark ? "dark" : "light");
+        } catch (e) {}
+        toast(isDark ? "ダークモードに切り替えました" : "ライトモードに切り替えました");
+      });
+
+      /* Tab Switching */
+      var tabBtns = document.querySelectorAll(".tab-btn");
+      var panels = {
+        converter: document.getElementById("panel-converter"),
+        picker: document.getElementById("panel-picker"),
+        examples: document.getElementById("panel-examples")
+      };
+
+      function switchTab(target) {
+        tabBtns.forEach(function (btn) {
+          var active = btn.getAttribute("data-tab") === target;
+          btn.setAttribute("aria-selected", active ? "true" : "false");
+          if (active) {
+            btn.style.background = "var(--indigo)";
+            btn.style.color = "#ffffff";
+          } else {
+            btn.style.background = "var(--surface-2)";
+            btn.style.color = "var(--ink-2)";
+          }
+        });
+        Object.keys(panels).forEach(function (key) {
+          panels[key].classList.toggle("hidden", key !== target);
+        });
+        if (target === "picker") {
+          updatePickerPreview();
+        }
+      }
+
+      tabBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          switchTab(btn.getAttribute("data-tab"));
+        });
+      });
+
+      document.getElementById("jump-to-picker").addEventListener("click", function () {
+        switchTab("picker");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      /* Range Badges Population (for Accordion & Modal) */
+      function buildRangeBadgesHtml() {
+        var html = GROUPS.map(function (g, gi) {
+          return (
+            '<span class="text-xs font-bold px-2.5 py-1 rounded-full border" style="border-color: var(--g' +
+            gi + "); color: var(--g" + gi + "); background: color-mix(in srgb, var(--g" + gi +
+            ') 10%, var(--surface));">' +
+            escHtml(g.badge) +
+            "</span>"
+          );
+        }).join("");
+        html +=
+          '<span class="text-xs font-extrabold px-2.5 py-1 rounded-full" style="background: var(--ink); color: var(--bg);">計39,438記号</span>';
+        return html;
+      }
+      document.getElementById("range-badges").innerHTML = buildRangeBadgesHtml();
+
+      /* Rules Modal */
+      var rulesModal = document.getElementById("rules-modal");
+      var modalBody = document.getElementById("modal-body");
+      document.getElementById("open-rules-btn").addEventListener("click", function () {
+        modalBody.innerHTML =
+          '<div><p class="font-bold mb-2">全22グループの構成</p><div class="flex flex-wrap gap-1.5">' +
+          buildRangeBadgesHtml() +
+          '</div></div><div class="pt-3 border-t" style="border-color: var(--line);"><p class="font-bold mb-2">変換・パースの仕様</p><ul class="space-y-2 list-disc pl-5" style="color: var(--ink-2);">' +
+          document.getElementById("rules-list").innerHTML +
+          "</ul></div>";
+        rulesModal.classList.remove("hidden");
+      });
+      document.getElementById("close-rules-btn").addEventListener("click", function () {
+        rulesModal.classList.add("hidden");
+      });
+      rulesModal.addEventListener("click", function (e) {
+        if (e.target === rulesModal) rulesModal.classList.add("hidden");
+      });
+
+      /* Swap Card Order & Focus */
+      var isSwapped = false;
+      var converterStack = document.getElementById("converter-stack");
+      var cardDec = document.getElementById("card-dec");
+      var cardBig = document.getElementById("card-big");
+      var swapBar = document.getElementById("swap-direction").parentElement;
+      var swapLabel = document.getElementById("swap-label");
+
+      document.getElementById("swap-direction").addEventListener("click", function () {
+        isSwapped = !isSwapped;
+        if (isSwapped) {
+          converterStack.appendChild(cardBig);
+          converterStack.appendChild(swapBar);
+          converterStack.appendChild(cardDec);
+          swapLabel.textContent = "39438進数 ⇄ 10進数";
+          bigEl.focus();
+        } else {
+          converterStack.appendChild(cardDec);
+          converterStack.appendChild(swapBar);
+          converterStack.appendChild(cardBig);
+          swapLabel.textContent = "10進数 ⇄ 39438進数";
+          decEl.focus();
+        }
+      });
+
+      /* Breakdown Layout Toggle (Wrap vs Horizontal Scroll) */
+      var chipScrollMode = false;
+      var viewWrapBtn = document.getElementById("view-wrap");
+      var viewScrollBtn = document.getElementById("view-scroll");
+
+      function applyChipLayout() {
+        if (chipScrollMode) {
+          chipsEl.className = "flex flex-nowrap overflow-x-auto pb-2 gap-2 chip-scroll";
+          viewScrollBtn.style.background = "var(--indigo)";
+          viewScrollBtn.style.color = "#ffffff";
+          viewWrapBtn.style.background = "transparent";
+          viewWrapBtn.style.color = "var(--ink-2)";
+        } else {
+          chipsEl.className = "flex flex-wrap gap-2";
+          viewWrapBtn.style.background = "var(--indigo)";
+          viewWrapBtn.style.color = "#ffffff";
+          viewScrollBtn.style.background = "transparent";
+          viewScrollBtn.style.color = "var(--ink-2)";
+        }
+      }
+      viewWrapBtn.addEventListener("click", function () {
+        chipScrollMode = false;
+        applyChipLayout();
+      });
+      viewScrollBtn.addEventListener("click", function () {
+        chipScrollMode = true;
+        applyChipLayout();
+      });
+      applyChipLayout();
+
+      /* =====================================================================
+         4. CONVERSION RENDERING & FIELD ACTIONS
+         ===================================================================== */
+      function showError(msg, sourceEl) {
+        errorEl.textContent = msg;
+        errorEl.classList.remove("hidden");
+        decEl.style.borderColor = sourceEl === decEl ? "var(--accent)" : "var(--line)";
+        bigEl.style.borderColor = sourceEl === bigEl ? "var(--accent)" : "var(--line)";
+        statsEl.textContent = "入力エラーを修正すると変換結果が表示されます";
+        decCountEl.classList.add("hidden");
+        bigCountEl.classList.add("hidden");
+        breakdownEl.classList.add("hidden");
+        breakdownViewToggle.classList.add("hidden");
+      }
+
+      function clearError() {
+        errorEl.textContent = "";
+        errorEl.classList.add("hidden");
+        decEl.style.borderColor = "var(--line)";
+        bigEl.style.borderColor = "var(--line)";
+      }
+
+      function updatePickerPreview() {
+        var val = bigEl.value.trim();
+        pickerPreviewEl.textContent = val || "（空）";
+      }
+
+      function renderResult(decValue, parsed) {
+        var decDigits = (decValue < 0n ? -decValue : decValue).toString().length;
+        var bDigits = parsed.tokens.length;
+
+        decCountEl.textContent = decDigits + "桁";
+        decCountEl.classList.remove("hidden");
+        bigCountEl.textContent = bDigits + "桁";
+        bigCountEl.classList.remove("hidden");
+
+        var stat =
+          "10進数 <strong style='color:var(--ink)'>" +
+          decDigits +
+          "桁</strong> ⇄ 39438進数 <strong style='color:var(--ink)'>" +
+          bDigits +
+          "桁</strong>";
+        if (decDigits >= 4 && bDigits < decDigits) {
+          stat += "（桁数約 " + Math.round((bDigits / decDigits) * 100) + "% に圧縮）";
+        }
+        if (decValue !== 0n && bDigits === 1) {
+          stat += " ・ 1桁の最大値は ￦＝39437";
+        }
+        statsEl.innerHTML = stat;
+
+        /* Render Breakdown Chips */
+        var CAP = 120;
+        chipsEl.innerHTML = "";
+        chipDetailEl.classList.add("hidden");
+
+        if (parsed.negative && decValue !== 0n) {
+          var signChip = document.createElement("div");
+          signChip.className = "chip-card shrink-0 rounded-xl px-2.5 py-1.5 text-center min-w-[48px] select-none";
+          signChip.style.setProperty("--gc", "var(--ink-2)");
+          signChip.innerHTML =
+            '<span class="block text-lg font-extrabold leading-tight">−</span>' +
+            '<span class="block text-[11px] font-medium" style="color:var(--ink-2)">符号</span>';
+          chipsEl.appendChild(signChip);
+        }
+
+        var shown = parsed.tokens.slice(0, CAP);
+        shown.forEach(function (t, idx) {
+          var gi = GROUP_OF[t.value];
+          var place = bDigits - 1 - idx;
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className =
+            "chip-card shrink-0 rounded-xl px-2.5 py-1.5 text-center min-w-[52px] min-h-[54px] transition active:scale-95 cursor-pointer";
+          btn.style.setProperty("--gc", "var(--g" + gi + ")");
+          btn.innerHTML =
+            '<span class="block text-lg sm:text-xl font-extrabold leading-tight">' +
+            escHtml(t.sym) +
+            "</span>" +
+            '<span class="block text-[11px] font-mono tabular-nums" style="color:var(--ink-2)">' +
+            t.value +
+            "</span>";
+          btn.setAttribute(
+            "aria-label",
+            "記号 " + t.sym + "、値 " + t.value + "、グループ " + GROUPS[gi].name
+          );
+
+          btn.addEventListener("click", function () {
+            var cpStr = formatCodePoints(t.sym);
+            var gName = GROUPS[gi].name;
+            var info =
+              "「" +
+              t.sym +
+              "」 ＝ 値 " +
+              t.value +
+              "（39438" +
+              sup(place) +
+              " の位） ｜ " +
+              gName +
+              " ｜ " +
+              cpStr;
+            chipDetailEl.innerHTML =
+              "<span>" +
+              escHtml(info) +
+              '</span><span class="text-xs px-2 py-0.5 rounded-lg" style="background:var(--surface); color:var(--ink-2);">' +
+              cpStr +
+              "</span>";
+            chipDetailEl.classList.remove("hidden");
+            toast("「" + t.sym + "」 値: " + t.value + " (" + cpStr + ")");
+          });
+
+          chipsEl.appendChild(btn);
+        });
+
+        if (parsed.tokens.length > CAP) {
+          var moreChip = document.createElement("div");
+          moreChip.className = "chip-card shrink-0 rounded-xl px-3 py-1.5 text-center min-w-[64px]";
+          moreChip.style.setProperty("--gc", "var(--ink-2)");
+          moreChip.innerHTML =
+            '<span class="block text-lg font-extrabold leading-tight">…</span>' +
+            '<span class="block text-[11px]" style="color:var(--ink-2)">残り' +
+            (parsed.tokens.length - CAP) +
+            "桁</span>";
+          chipsEl.appendChild(moreChip);
+        }
+
+        if (bDigits >= 2 && bDigits <= 8) {
+          var terms = parsed.tokens.map(function (t, idx) {
+            var place = bDigits - 1 - idx;
+            return place === 0 ? String(t.value) : t.value + "×39438" + sup(place);
+          });
+          formulaEl.innerHTML =
+            (parsed.negative && decValue !== 0n ? "−(" : "") +
+            terms.join(" ＋ ") +
+            (parsed.negative && decValue !== 0n ? ")" : "") +
+            ' <span style="color:var(--ink-2)">＝</span> ' +
+            groupDigits(decValue);
+          formulaBoxEl.classList.remove("hidden");
+        } else {
+          formulaEl.textContent = "";
+          formulaBoxEl.classList.add("hidden");
+        }
+
+        breakdownEl.classList.remove("hidden");
+        breakdownViewToggle.classList.remove("hidden");
+        updatePickerPreview();
+      }
+
+      function clearResult() {
+        clearError();
+        statsEl.textContent = "数値を入力するとリアルタイムで相互変換されます";
+        decCountEl.classList.add("hidden");
+        bigCountEl.classList.add("hidden");
+        breakdownEl.classList.add("hidden");
+        breakdownViewToggle.classList.add("hidden");
+        chipDetailEl.classList.add("hidden");
+        updatePickerPreview();
+      }
+
+      function fromDecimal() {
+        var parsed = parseDecimal(decEl.value);
+        if (parsed.empty) {
+          bigEl.value = "";
+          clearResult();
+          return;
+        }
+        if (parsed.error) {
+          showError(parsed.error, decEl);
+          return;
+        }
+        clearError();
+        var s = toBigBase(parsed.value);
+        bigEl.value = s;
+        renderResult(parsed.value, parseBigBase(s));
+      }
+
+      function fromBigBase() {
+        var parsed = parseBigBase(bigEl.value);
+        if (parsed.empty) {
+          decEl.value = "";
+          clearResult();
+          return;
+        }
+        if (parsed.error) {
+          showError(parsed.error, bigEl);
+          return;
+        }
+        clearError();
+        var n = tokensToBigInt(parsed);
+        decEl.value = n.toString();
+        renderResult(n, parsed);
+      }
+
+      decEl.addEventListener("input", fromDecimal);
+      bigEl.addEventListener("input", fromBigBase);
+
+      /* Individual Clear Buttons */
+      document.querySelectorAll("[data-clear]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var id = btn.getAttribute("data-clear");
+          decEl.value = "";
+          bigEl.value = "";
+          clearResult();
+          document.getElementById(id).focus();
+          toast("入力をクリアしました");
+        });
+      });
+
+      /* Paste Buttons */
+      document.querySelectorAll("[data-paste]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var id = btn.getAttribute("data-paste");
+          var el = document.getElementById(id);
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            navigator.clipboard.readText().then(
+              function (text) {
+                if (!text) {
+                  toast("クリップボードが空です");
+                  return;
+                }
+                el.value = text;
+                if (id === "dec") fromDecimal();
+                else fromBigBase();
+                toast("貼り付けました");
+              },
+              function () {
+                el.focus();
+                toast("入力欄を長押しして貼り付けてください");
+              }
+            );
+          } else {
+            el.focus();
+            toast("入力欄を長押しして貼り付けてください");
+          }
+        });
+      });
+
+      /* Copy Buttons (with execCommand fallback for iFrames) */
+      document.querySelectorAll("[data-copy]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var id = btn.getAttribute("data-copy");
+          var el = document.getElementById(id);
+          var text = el.value.trim();
+          if (!text) {
+            toast("コピーする内容がありません");
+            return;
+          }
+          function done() {
+            var label = btn.querySelector("span");
+            var orig = label.textContent;
+            label.textContent = "完了";
+            btn.style.borderColor = "var(--ok)";
+            btn.style.color = "var(--ok)";
+            toast("コピーしました: " + (text.length > 24 ? text.slice(0, 24) + "…" : text));
+            setTimeout(function () {
+              label.textContent = orig;
+              btn.style.borderColor = "var(--line)";
+              btn.style.color = "";
+            }, 1600);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, fallback);
+          } else {
+            fallback();
+          }
+          function fallback() {
+            el.focus();
+            el.select();
+            try {
+              document.execCommand("copy");
+              done();
+            } catch (e) {
+              toast("コピーできませんでした。長押しで選択してください");
+            }
+          }
+        });
+      });
+
+      /* Sign Toggle Buttons */
+      document.getElementById("dec-sign").addEventListener("click", function () {
+        var v = decEl.value.trim();
+        if (v === "" || v === "0") {
+          decEl.value = v === "0" ? "0" : "-";
+        } else if (/^[-\u2212]/.test(v)) {
+          decEl.value = v.slice(1);
+        } else {
+          decEl.value = "-" + v;
+        }
+        fromDecimal();
+        decEl.focus();
+      });
+
+      document.getElementById("big-sign").addEventListener("click", function () {
+        var v = bigEl.value.trim();
+        if (v === "" || v === "0") {
+          bigEl.value = v === "0" ? "0" : "\u2212";
+        } else if (/^[\u2212\u2013\u2014]/.test(v)) {
+          bigEl.value = v.slice(1);
+        } else {
+          bigEl.value = "\u2212" + v;
+        }
+        fromBigBase();
+        bigEl.focus();
+      });
+
+      /* Backspace 1 Digit (handles 2-char Youon properly) */
+      document.getElementById("big-back").addEventListener("click", function () {
+        var s = normalizeBig(bigEl.value).replace(/[\s　]/g, "");
+        if (s === "") return;
+        if (s === "\u2212") {
+          bigEl.value = "";
+          fromBigBase();
+          return;
+        }
+        var body = s[0] === "\u2212" ? s.slice(1) : s;
+        var sign = s[0] === "\u2212" ? "\u2212" : "";
+        if (body.length >= 2 && VALUE.has(body.slice(-2))) {
+          body = body.slice(0, -2);
+        } else {
+          body = body.slice(0, -1);
+        }
+        bigEl.value = sign + body;
+        fromBigBase();
+      });
+
+      /* =====================================================================
+         5. EXAMPLES GRID
+         ===================================================================== */
+      var EXAMPLES = [
+        [2026n, "뉤"],
+        [11561n, "힣"],
+        [11562n, "一"],
+        [32553n, "鿿"],
+        [39146n, "「"],
+        [39157n, "-"],
+        [39182n, "|"],
+        [39202n, "ッ"],
+        [39203n, "!"],
+        [39215n, "｡"],
+        [39231n, "ｱ"],
+        [39329n, "ￜ"],
+        [39330n, "￨"],
+        [39337n, "！"],
+        [39347n, "－"],
+        [39350n, "０"],
+        [39367n, "Ａ"],
+        [39399n, "ａ"],
+        [39428n, "～"],
+        [39429n, "｟"],
+        [39437n, "￦"],
+        [39438n, "10"],
+        [1000000n, "p垸"],
+        [20261215n, "걻鐧"],
+        [-2026n, "−뉤"]
+      ];
+
+      var exampleGrid = document.getElementById("example-grid");
+      EXAMPLES.forEach(function (ex) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className =
+          "rounded-xl border p-3 text-left min-h-[60px] transition active:scale-95 flex flex-col justify-between";
+        btn.style.background = "var(--surface-2)";
+        btn.style.borderColor = "var(--line)";
+        btn.innerHTML =
+          '<span class="text-xs font-mono tabular-nums" style="color:var(--ink-2)">' +
+          groupDigits(ex[0]) +
+          "</span>" +
+          '<span class="text-xl font-extrabold leading-tight break-all mt-0.5">' +
+          escHtml(ex[1]) +
+          "</span>";
+        btn.setAttribute("aria-label", groupDigits(ex[0]) + " は39438進数で " + ex[1]);
+        btn.addEventListener("click", function () {
+          decEl.value = ex[0].toString();
+          fromDecimal();
+          switchTab("converter");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          toast("変換例をセットしました: " + groupDigits(ex[0]) + " ⇄ " + ex[1]);
+        });
+        exampleGrid.appendChild(btn);
+      });
+
+      /* =====================================================================
+         6. LIGHTWEIGHT PAGINATED SYMBOL PICKER & BROWSER
+         ===================================================================== */
+      var PAGE_SIZE = 120;
+      var activeGroupIndex = 0;
+      var currentPage = 0;
+      var searchQuery = "";
+
+      var filterEl = document.getElementById("filter");
+      var filterClearEl = document.getElementById("filter-clear");
+      var groupSelectEl = document.getElementById("group-select");
+      var groupPillsEl = document.getElementById("group-pills");
+      var pickerStatusEl = document.getElementById("picker-status");
+      var paginationTopEl = document.getElementById("pagination-controls");
+      var paginationBottomEl = document.getElementById("pagination-bottom");
+      var pickerGridEl = document.getElementById("picker-grid");
+      var noMatchEl = document.getElementById("no-match");
+
+      /* Populate Group Dropdown & Pills */
+      GROUPS.forEach(function (g, gi) {
+        var opt = document.createElement("option");
+        opt.value = String(gi);
+        opt.textContent =
+          (gi + 1) + ". " + g.name + "（" + g.start + "〜" + g.end + " / " + g.symbols.length + "件）";
+        groupSelectEl.appendChild(opt);
+
+        var pill = document.createElement("button");
+        pill.type = "button";
+        pill.className =
+          "group-pill shrink-0 min-h-[38px] px-3 rounded-full text-xs font-extrabold transition cursor-pointer";
+        pill.style.setProperty("--gc", "var(--g" + gi + ")");
+        pill.textContent = g.badge;
+        pill.dataset.gi = String(gi);
+        pill.addEventListener("click", function () {
+          activeGroupIndex = gi;
+          currentPage = 0;
+          if (searchQuery !== "") {
+            searchQuery = "";
+            filterEl.value = "";
+            filterClearEl.classList.add("hidden");
+          }
+          groupSelectEl.value = String(gi);
+          renderPicker();
+        });
+        groupPillsEl.appendChild(pill);
+      });
+
+      groupSelectEl.addEventListener("change", function () {
+        activeGroupIndex = Number(groupSelectEl.value);
+        currentPage = 0;
+        if (searchQuery !== "") {
+          searchQuery = "";
+          filterEl.value = "";
+          filterClearEl.classList.add("hidden");
+        }
+        renderPicker();
+      });
+
+      /* Search Matcher: supports symbol text, decimal value (0..39437), or Unicode (U+XXXX / 0xXXXX) */
+      function buildFilteredItems() {
+        var q = searchQuery.trim();
+        if (q === "") {
+          var g = GROUPS[activeGroupIndex];
+          var list = new Array(g.symbols.length);
+          for (var i = 0; i < g.symbols.length; i++) {
+            list[i] = { sym: g.symbols[i], value: g.start + i, gi: activeGroupIndex };
+          }
+          return list;
+        }
+
+        /* Check if query is Unicode hex like U+4E00 or u+ff01 */
+        var unicodeMatch = q.match(/^u\+([0-9a-fA-F]{1,6})$/i);
+        var targetCp = unicodeMatch ? parseInt(unicodeMatch[1], 16) : null;
+        var isNumeric = /^\d+$/.test(q);
+        var exactVal = isNumeric ? Number(q) : -1;
+
+        var results = [];
+        for (var val = 0; val < DIGITS.length; val++) {
+          var sym = DIGITS[val];
+          var matched = false;
+          if (targetCp !== null) {
+            for (var k = 0; k < sym.length; ) {
+              var cp = sym.codePointAt(k);
+              if (cp === targetCp) {
+                matched = true;
+                break;
+              }
+              k += cp > 0xffff ? 2 : 1;
+            }
+          } else if (isNumeric) {
+            matched = val === exactVal || (q.length >= 2 && String(val).indexOf(q) === 0);
+          } else {
+            matched = sym.indexOf(q) >= 0;
+          }
+
+          if (matched) {
+            results.push({ sym: sym, value: val, gi: GROUP_OF[val] });
+          }
+        }
+        return results;
+      }
+
+      function renderPaginationControls(container, totalPages) {
+        container.innerHTML = "";
+        if (totalPages <= 1) return;
+
+        var prevBtn = document.createElement("button");
+        prevBtn.type = "button";
+        prevBtn.className =
+          "min-w-[44px] min-h-[40px] px-3 rounded-xl border text-xs font-extrabold disabled:opacity-40 transition";
+        prevBtn.style.background = "var(--surface)";
+        prevBtn.style.borderColor = "var(--line)";
+        prevBtn.textContent = "← 前へ";
+        prevBtn.disabled = currentPage === 0;
+        prevBtn.addEventListener("click", function () {
+          if (currentPage > 0) {
+            currentPage--;
+            renderPicker();
+          }
+        });
+
+        var pageIndicator = document.createElement("span");
+        pageIndicator.className = "text-xs font-mono font-bold px-2 tabular-nums";
+        pageIndicator.textContent = (currentPage + 1) + " / " + totalPages + " ページ";
+
+        var nextBtn = document.createElement("button");
+        nextBtn.type = "button";
+        nextBtn.className =
+          "min-w-[44px] min-h-[40px] px-3 rounded-xl border text-xs font-extrabold disabled:opacity-40 transition";
+        nextBtn.style.background = "var(--surface)";
+        nextBtn.style.borderColor = "var(--line)";
+        nextBtn.textContent = "次へ →";
+        nextBtn.disabled = currentPage >= totalPages - 1;
+        nextBtn.addEventListener("click", function () {
+          if (currentPage < totalPages - 1) {
+            currentPage++;
+            renderPicker();
+          }
+        });
+
+        container.appendChild(prevBtn);
+        container.appendChild(pageIndicator);
+        container.appendChild(nextBtn);
+      }
+
+      function renderPicker() {
+        var q = searchQuery.trim();
+
+        /* Update Pill Active State */
+        var pills = groupPillsEl.querySelectorAll(".group-pill");
+        pills.forEach(function (pill) {
+          var isAct = q === "" && Number(pill.dataset.gi) === activeGroupIndex;
+          pill.classList.toggle("active", isAct);
+        });
+
+        var items = buildFilteredItems();
+        var total = items.length;
+        var totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+        if (currentPage >= totalPages) currentPage = totalPages - 1;
+
+        var startIdx = currentPage * PAGE_SIZE;
+        var pageItems = items.slice(startIdx, startIdx + PAGE_SIZE);
+
+        if (q === "") {
+          var g = GROUPS[activeGroupIndex];
+          pickerStatusEl.innerHTML =
+            '<span style="color:var(--g' +
+            activeGroupIndex +
+            ')">' +
+            escHtml(g.name) +
+            "</span>（値 " +
+            g.start +
+            "〜" +
+            g.end +
+            " ・ 全" +
+            total.toLocaleString() +
+            "件）";
+        } else {
+          pickerStatusEl.textContent =
+            "検索結果: 「" + q + "」 に一致 " + total.toLocaleString() + " 件";
+        }
+
+        renderPaginationControls(paginationTopEl, totalPages);
+        renderPaginationControls(paginationBottomEl, totalPages);
+
+        pickerGridEl.innerHTML = "";
+        if (total === 0) {
+          noMatchEl.classList.remove("hidden");
+          return;
+        }
+        noMatchEl.classList.add("hidden");
+
+        var frag = document.createDocumentFragment();
+        pageItems.forEach(function (item) {
+          var cell = document.createElement("button");
+          cell.type = "button";
+          cell.className =
+            "picker-cell rounded-xl py-2 px-1 text-center min-h-[58px] flex flex-col items-center justify-center cursor-pointer";
+          cell.style.setProperty("--gc", "var(--g" + item.gi + ")");
+          cell.innerHTML =
+            '<span class="text-lg sm:text-xl font-extrabold leading-tight">' +
+            escHtml(item.sym) +
+            "</span>" +
+            '<span class="text-[11px] font-mono tabular-nums mt-0.5" style="color:var(--ink-2)">' +
+            item.value +
+            "</span>";
+          cell.setAttribute("aria-label", item.sym + "（値 " + item.value + "）を39438進数の末尾に追加");
+          cell.addEventListener("click", function () {
+            var cur = bigEl.value.trim();
+            bigEl.value = cur + item.sym;
+            fromBigBase();
+            toast("「" + item.sym + "」を追加（値 " + item.value + " / " + formatCodePoints(item.sym) + "）");
+          });
+          frag.appendChild(cell);
+        });
+        pickerGridEl.appendChild(frag);
+      }
+
+      filterEl.addEventListener("input", function () {
+        searchQuery = filterEl.value;
+        currentPage = 0;
+        filterClearEl.classList.toggle("hidden", searchQuery === "");
+        renderPicker();
+      });
+
+      filterClearEl.addEventListener("click", function () {
+        searchQuery = "";
+        filterEl.value = "";
+        currentPage = 0;
+        filterClearEl.classList.add("hidden");
+        renderPicker();
+        filterEl.focus();
+      });
+
+      /* =====================================================================
+         7. INITIALIZE APP
+         ===================================================================== */
+      switchTab("converter");
+      renderPicker();
+      decEl.value = "2026";
+      fromDecimal();
+    </script>
+  </body>
+</html>
