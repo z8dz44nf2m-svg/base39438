@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://z8dz44nf2m-svg.github.io/base39438/sitemap.xml
